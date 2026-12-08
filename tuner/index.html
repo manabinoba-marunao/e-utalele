@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ウクレレチューナー</title>
-<meta name="claude:search" content="マイクで音を拾って、ウクレレの4本の弦（G・C・E・A）の音が合っているかを針とメーターで表示するチューナー。高い・低い・ぴったりを日本語で教えてくれ、お手本の音を鳴らすこともできる。">
+<meta name="claude:search" content="マイクで音を拾って、ウクレレの4本の弦（G・C・E・A）の音が合っているかを針とメーターで表示するポップなチューナー。高い・低い・ぴったりを日本語と英語で教えてくれ、お手本の音や「My dog has fleas」のフレーズを鳴らせる。歌うウクレレのキャラクター付き。">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -44,6 +44,7 @@ button:focus-visible{outline:3px solid var(--wood);outline-offset:3px}
 .good-all .uke,.hop .uke{animation:hop .5s ease-in-out infinite alternate}
 @keyframes hop{from{transform:translateY(4px) rotate(-4deg)}to{transform:translateY(-6px) rotate(4deg)}}
 h1{font-size:30px;line-height:1.05;margin:6px 0 0;font-weight:800;color:#2b2d42}
+.en{display:block;font-weight:800;font-size:15px;color:#fff;-webkit-text-stroke:.6px #2b2d42;margin-top:2px}
 .badge{display:inline-block;background:var(--wood);color:#fff;border:2px solid #2b2d42;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:800}
 .nt{position:absolute;font-size:34px;font-weight:800;color:#fff;-webkit-text-stroke:1.5px #2b2d42;animation:fl 2.4s ease-in-out infinite}
 .n1{right:22px;top:8px}.n2{right:14px;bottom:8px;color:var(--sun);animation-delay:-1.2s}
@@ -74,7 +75,7 @@ h1{font-size:30px;line-height:1.05;margin:6px 0 0;font-weight:800;color:#2b2d42}
   <rect x="80" y="198" width="40" height="9" rx="4" fill="#6b3f22" stroke="#2b2d42" stroke-width="4"/>
  </g>
 </g>
-</svg><div><span class="badge">eうたレレ道場</span><h1>ウクレレ<br>チューナー</h1></div><span class="nt n1">♪</span><span class="nt n2">♫</span></header>
+</svg><div><span class="badge">eうたレレ道場</span><h1>ウクレレ<br>チューナー</h1><span class="en">Ukulele Tuner</span></div><span class="nt n1">♪</span><span class="nt n2">♫</span></header>
 <p class="lead">弦を1本ずつ弾いて、針がまん中に来たらぴったり！</p>
 <div class="meter" id="meter">
   <div class="fig">
@@ -103,6 +104,8 @@ h1{font-size:30px;line-height:1.05;margin:6px 0 0;font-weight:800;color:#2b2d42}
 .str:nth-child(1){--c:#ff6b6b}.str:nth-child(2){--c:#ffa94d}.str:nth-child(3){--c:#4ecdc4}.str:nth-child(4){--c:#9775fa}
 .str b{color:var(--c)}
 .str b{font-size:26px;line-height:1}
+.str i{font-style:normal;font-weight:800;font-size:13px;color:var(--ink)}.str.on i,.str.sing i{color:#fff}
+.str.sing{background:var(--c);transform:translateY(-4px) scale(1.06)}.str.sing b,.str.sing small{color:#fff}
 .str small{font-size:12px;color:var(--sub)}
 .str.on{background:var(--c);color:#fff}.str.on b{color:#fff}.str.on small{color:#fff}
 .str.done b::after{content:" ✓";color:var(--ok);font-size:18px}
@@ -111,6 +114,14 @@ h1{font-size:30px;line-height:1.05;margin:6px 0 0;font-weight:800;color:#2b2d42}
 </style>
 <div class="strings" id="strings"></div>
 <p class="hint">弦をタップすると、お手本の音が鳴ります（4弦＝顔に近い弦）</p>
+<style>
+.song{display:flex;align-items:center;gap:12px;width:100%;border:3px solid var(--line);border-radius:22px;background:var(--sun);padding:12px 16px;margin:0 0 18px;box-shadow:0 4px 0 var(--line);text-align:start;color:#2b2d42}
+.song:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.song .pl{flex:none;width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid #2b2d42;display:grid;place-items:center;font-size:18px}
+.song b{display:block;font-size:19px;line-height:1.2}
+.song small{font-size:13px}
+</style>
+<button class="song" id="song"><span class="pl">▶</span><span><b>My dog has fleas ♪</b><small>英語で歌ってチューニング！ G・C・E・Aの音で歌う定番フレーズ</small></span></button>
 
 <style>
 .ctl{display:grid;gap:10px}
@@ -126,7 +137,7 @@ h1{font-size:30px;line-height:1.05;margin:6px 0 0;font-weight:800;color:#2b2d42}
 .tips ul{margin:0;padding-left:1.2em}
 </style>
 <div class="ctl">
-  <button class="go" id="go">スタート（マイクを使う）</button>
+  <button class="go" id="go">スタート Let’s tune!</button>
   <div class="row">
     <button class="chip" id="auto" aria-pressed="true">弦を自動で判定</button>
     <button class="chip" id="lowg" aria-pressed="false">Low-G（4弦を低いGに）</button>
@@ -138,6 +149,7 @@ h1{font-size:30px;line-height:1.05;margin:6px 0 0;font-weight:800;color:#2b2d42}
   <ul>
     <li>針が左（低い）なら、ペグを巻いて弦を張る</li>
     <li>針が右（高い）なら、少しゆるめてから合わせ直す</li>
+    <li>「My dog has fleas」は、英語圏でウクレレを合わせるときに歌う言葉。4本の弦（G→C→E→A）の音にのせて歌えばチューニング完了！</li>
     <li>「ぴったり！」が出ると、ウクレレくんが跳ねてよろこぶよ</li>
     <li>4本ぜんぶに ✓ が付いたら、さあ英語の歌を歌おう！</li>
     <li>静かな場所で、1本ずつ「ポーン」と弾くと読みやすい</li>
@@ -148,7 +160,7 @@ h1{font-size:30px;line-height:1.05;margin:6px 0 0;font-weight:800;color:#2b2d42}
 <script>
 {
 const $=id=>document.getElementById(id);
-const BASE=[{n:"G",no:4,f:392.00},{n:"C",no:3,f:261.63},{n:"E",no:2,f:329.63},{n:"A",no:1,f:440.00}];
+const BASE=[{n:"G",no:4,f:392.00,w:"My"},{n:"C",no:3,f:261.63,w:"dog"},{n:"E",no:2,f:329.63,w:"has"},{n:"A",no:1,f:440.00,w:"fleas"}];
 let lowG=false,auto=true,sel=0,ctx=null,an=null,stream=null,raf=0,buf=null,hist=[],done=new Set(),okCount=0,last=0;
 const strs=()=>BASE.map((s,i)=>i===0&&lowG?{...s,f:196.00}:s);
 
@@ -157,7 +169,7 @@ let t="";for(let c=-50;c<=50;c+=10){const a=(c/50)*60*Math.PI/180,x1=200+Math.si
 $("ticks").innerHTML=t;
 
 function drawStrings(){
-  $("strings").innerHTML=strs().map((s,i)=>`<button class="str${i===sel?" on":""}${done.has(i)?" done":""}" data-i="${i}" aria-label="${s.no}弦 ${s.n}"><b>${s.n}</b><small>${s.no}弦</small></button>`).join("");
+  $("strings").innerHTML=strs().map((s,i)=>`<button class="str${i===sel?" on":""}${done.has(i)?" done":""}" data-i="${i}" aria-label="${s.no}弦 ${s.n}"><b>${s.n}</b><i>${s.w}</i><small>${s.no}弦</small></button>`).join("");
 }
 drawStrings();
 
@@ -173,15 +185,15 @@ function show(freq){
   const m=$("meter");m.classList.remove("good","bad");
   let msg;
   if(Math.abs(cents)>200)msg=cents<0?"かなり低いよ（別の弦かも？）":"かなり高いよ（別の弦かも？）";
-  else if(Math.abs(cents)<=5)msg="ぴったり！";
-  else if(cents<0)msg=cents<-25?"低い ↑ もっと巻こう":"少し低い ↑";
-  else msg=cents>25?"高い ↓ ゆるめよう":"少し高い ↓";
+  else if(Math.abs(cents)<=5)msg="ぴったり！ Perfect!";
+  else if(cents<0)msg=cents<-25?"低い ↑ Too low!":"少し低い ↑ A little low";
+  else msg=cents>25?"高い ↓ Too high!":"少し高い ↓ A little high";
   if(Math.abs(cents)<=5){m.classList.add("good");document.body.classList.add("hop");clearTimeout(window._h);window._h=setTimeout(()=>document.body.classList.remove("hop"),1200);if(++okCount>=8&&!done.has(sel)){done.add(sel);drawStrings()}}
   else{okCount=0;m.classList.add("bad")}
   $("msg").textContent=msg;
 }
 
-function idle(){$("msg").textContent="弦を弾いてね";$("hz").innerHTML="&nbsp;";$("meter").classList.remove("good","bad")}
+function idle(){$("msg").textContent="弦を弾いてね Play a string!";$("hz").innerHTML="&nbsp;";$("meter").classList.remove("good","bad")}
 
 // 自己相関で音の高さを推定
 function detect(b,rate){
@@ -215,7 +227,7 @@ async function start(){
     $("go").textContent="ストップ";$("go").classList.add("stop");idle();loop();
   }catch(e){$("err").textContent="マイクが使えませんでした。ブラウザの設定でマイクを「許可」にしてください。"}
 }
-function stop(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("go").textContent="スタート（マイクを使う）";$("go").classList.remove("stop");$("msg").textContent="「スタート」を押してね";$("hz").innerHTML="&nbsp;";setNeedle(0)}
+function stop(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("go").textContent="スタート Let’s tune!";$("go").classList.remove("stop");$("msg").textContent="「スタート」を押してね";$("hz").innerHTML="&nbsp;";setNeedle(0)}
 
 function play(f){
   try{
@@ -228,6 +240,7 @@ function play(f){
 }
 
 $("go").addEventListener("click",()=>stream?stop():start());
+$("song").addEventListener("click",()=>{const l=strs();l.forEach((s,i)=>setTimeout(()=>{play(s.f);document.querySelectorAll(".str").forEach((b,j)=>b.classList.toggle("sing",j===i));if(i===3)setTimeout(()=>document.querySelectorAll(".str").forEach(b=>b.classList.remove("sing")),900)},i*650))});
 $("strings").addEventListener("click",e=>{const b=e.target.closest(".str");if(!b)return;sel=+b.dataset.i;okCount=0;
   if(stream){auto=false;$("auto").setAttribute("aria-pressed","false")}
   drawStrings();$("note").textContent=strs()[sel].n;play(strs()[sel].f)});
