@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ウクレレチューナー</title>
+<meta name="claude:search" content="マイクで音を拾って、ウクレレの4本の弦（G・C・E・A）の音が合っているかを針とメーターで表示するチューナー。高い・低い・ぴったりを日本語で教えてくれ、お手本の音を鳴らすこともできる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE やさしく元気、子どもも大人も一目でわかる
+   IDEA ウクレレのサウンドホールとメーター
+   PICTURE 大きな半円メーターと針、中央に弦の名前
+   COLOUR 木目の茶とクリーム、ぴったりは若葉色、ずれは夕焼け色
+   TYPE M PLUS Rounded 1c  LAYOUT 縦一列、メーター→弦ボタン→操作 */
+:root{color-scheme:light dark;--bg:light-dark(#f6ead6,#231812);--card:light-dark(#fffaf1,#33241b);--ink:light-dark(#3a2414,#f6ead6);--sub:light-dark(#8a6a50,#c9ab8f);--wood:light-dark(#b86b2e,#d98a45);--ok:#3fb26b;--off:#e8613a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--wood);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+h1{font-size:26px;line-height:1.1;margin:4px 0 2px;font-weight:800}
+.lead{color:var(--sub);margin:0 0 14px;font-size:14px}
+.meter{background:var(--card);border-radius:28px;padding:18px 14px 20px;box-shadow:0 6px 0 light-dark(#e3cfb2,#160e09);text-align:center}
+.fig{position:relative;width:100%;aspect-ratio:2/1.15}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+#needle{transition:transform .12s ease-out;transform-origin:200px 210px}
+.note{font-size:clamp(56px,18vw,84px);font-weight:800;line-height:1;margin-top:-6px}
+.msg{font-size:20px;font-weight:800;min-height:1.6em;margin-top:6px}
+.hz{color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
+.good .note,.good .msg{color:var(--ok)}
+.bad .msg{color:var(--off)}
+</style>
+<h1>ウクレレチューナー</h1>
+<p class="lead">弦を1本ずつ弾いて、針がまん中に来るように合わせよう</p>
+<div class="meter" id="meter">
+  <div class="fig">
+    <svg viewBox="0 0 400 230" aria-hidden="true">
+      <path d="M40 210 A160 160 0 0 1 360 210" fill="none" stroke="light-dark(#ecdcc4,#4a3528)" stroke-width="26" stroke-linecap="round"/>
+      <path d="M176 51 A160 160 0 0 1 224 51" fill="none" stroke="var(--ok)" stroke-width="26"/>
+      <g id="ticks"></g>
+      <text x="44" y="200" font-size="15" fill="var(--sub)" text-anchor="start">低い</text>
+      <text x="356" y="200" font-size="15" fill="var(--sub)" text-anchor="end">高い</text>
+      <g id="needle">
+        <line x1="200" y1="210" x2="200" y2="62" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="200" cy="210" r="14" fill="var(--wood)"/>
+        <circle cx="200" cy="210" r="5" fill="var(--card)"/>
+      </g>
+    </svg>
+  </div>
+  <div class="note" id="note">–</div>
+  <div class="msg" id="msg">「スタート」を押してね</div>
+  <div class="hz" id="hz">&nbsp;</div>
+</div>
+
+<style>
+.strings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 6px}
+.str{border:0;border-radius:18px;background:var(--card);padding:10px 4px;min-height:72px;box-shadow:0 4px 0 light-dark(#e3cfb2,#160e09);display:grid;gap:2px;place-items:center}
+.str b{font-size:26px;line-height:1}
+.str small{font-size:12px;color:var(--sub)}
+.str.on{background:var(--wood);color:#fff}.str.on small{color:#fff}
+.str.done b::after{content:" ✓";color:var(--ok);font-size:18px}
+.str.on.done b::after{color:#fff}
+.hint{font-size:13px;color:var(--sub);text-align:center;margin:0 0 18px}
+</style>
+<div class="strings" id="strings"></div>
+<p class="hint">弦をタップすると、お手本の音が鳴ります（4弦＝顔に近い弦）</p>
+
+<style>
+.ctl{display:grid;gap:10px}
+.go{border:0;border-radius:999px;background:var(--wood);color:#fff;font-size:20px;font-weight:800;min-height:56px;box-shadow:0 5px 0 light-dark(#8a4c1c,#8a4c1c)}
+.go.stop{background:var(--sub)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.chip{border:2px solid light-dark(#e3cfb2,#4a3528);background:transparent;border-radius:999px;padding:8px 14px;min-height:44px;font-size:14px}
+.chip[aria-pressed=true]{border-color:var(--wood);background:var(--wood);color:#fff}
+.err{color:var(--off);font-size:14px;text-align:center;min-height:1.4em;margin:6px 0 0}
+.tips{margin-top:22px;background:var(--card);border-radius:20px;padding:14px 18px;font-size:14px}
+.tips b{display:block;margin-bottom:4px}
+.tips ul{margin:0;padding-left:1.2em}
+</style>
+<div class="ctl">
+  <button class="go" id="go">スタート（マイクを使う）</button>
+  <div class="row">
+    <button class="chip" id="auto" aria-pressed="true">弦を自動で判定</button>
+    <button class="chip" id="lowg" aria-pressed="false">Low-G（4弦を低いGに）</button>
+  </div>
+  <p class="err" id="err"></p>
+</div>
+<div class="tips">
+  <b>合わせ方のコツ</b>
+  <ul>
+    <li>針が左（低い）なら、ペグを巻いて弦を張る</li>
+    <li>針が右（高い）なら、少しゆるめてから合わせ直す</li>
+    <li>まん中が緑になって「ぴったり！」が出たらOK</li>
+    <li>静かな場所で、1本ずつ「ポーン」と弾くと読みやすい</li>
+  </ul>
+</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const BASE=[{n:"G",no:4,f:392.00},{n:"C",no:3,f:261.63},{n:"E",no:2,f:329.63},{n:"A",no:1,f:440.00}];
+let lowG=false,auto=true,sel=0,ctx=null,an=null,stream=null,raf=0,buf=null,hist=[],done=new Set(),okCount=0,last=0;
+const strs=()=>BASE.map((s,i)=>i===0&&lowG?{...s,f:196.00}:s);
+
+// 目盛り
+let t="";for(let c=-50;c<=50;c+=10){const a=(c/50)*60*Math.PI/180,x1=200+Math.sin(a)*178,y1=210-Math.cos(a)*178,x2=200+Math.sin(a)*(c%50?188:194),y2=210-Math.cos(a)*(c%50?188:194);t+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--sub)" stroke-width="${c?2:3}"/>`}
+$("ticks").innerHTML=t;
+
+function drawStrings(){
+  $("strings").innerHTML=strs().map((s,i)=>`<button class="str${i===sel?" on":""}${done.has(i)?" done":""}" data-i="${i}" aria-label="${s.no}弦 ${s.n}"><b>${s.n}</b><small>${s.no}弦</small></button>`).join("");
+}
+drawStrings();
+
+function setNeedle(c){c=Math.max(-50,Math.min(50,c));$("needle").style.transform=`rotate(${c/50*60}deg)`}
+
+function show(freq){
+  const list=strs();
+  if(auto){let best=0,bd=1e9;list.forEach((s,i)=>{const d=Math.abs(1200*Math.log2(freq/s.f));if(d<bd){bd=d;best=i}});if(best!==sel){sel=best;okCount=0;drawStrings()}}
+  const target=list[sel],cents=1200*Math.log2(freq/target.f);
+  setNeedle(cents);
+  $("note").textContent=target.n;
+  $("hz").textContent=`${freq.toFixed(1)} Hz（目標 ${target.f.toFixed(1)} Hz）`;
+  const m=$("meter");m.classList.remove("good","bad");
+  let msg;
+  if(Math.abs(cents)>200)msg=cents<0?"かなり低いよ（別の弦かも？）":"かなり高いよ（別の弦かも？）";
+  else if(Math.abs(cents)<=5)msg="ぴったり！";
+  else if(cents<0)msg=cents<-25?"低い ↑ もっと巻こう":"少し低い ↑";
+  else msg=cents>25?"高い ↓ ゆるめよう":"少し高い ↓";
+  if(Math.abs(cents)<=5){m.classList.add("good");if(++okCount>=8&&!done.has(sel)){done.add(sel);drawStrings()}}
+  else{okCount=0;m.classList.add("bad")}
+  $("msg").textContent=msg;
+}
+
+function idle(){$("msg").textContent="弦を弾いてね";$("hz").innerHTML="&nbsp;";$("meter").classList.remove("good","bad")}
+
+// 自己相関で音の高さを推定
+function detect(b,rate){
+  let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);
+  if(rms<0.01)return -1;
+  const minL=Math.floor(rate/1000),maxL=Math.floor(rate/80),n=b.length-maxL;
+  const r=new Float32Array(maxL+2);
+  for(let l=minL;l<=maxL+1;l++){let s=0,e1=0,e2=0;for(let i=0;i<n;i++){s+=b[i]*b[i+l];e1+=b[i]*b[i];e2+=b[i+l]*b[i+l]}r[l]=s/Math.sqrt(e1*e2+1e-12)}
+  let peak=0;for(let l=minL;l<=maxL;l++)if(r[l]>peak)peak=r[l];
+  if(peak<0.85)return -1;
+  let L=-1;for(let l=minL+1;l<=maxL;l++){if(r[l]>=peak*0.93&&r[l]>=r[l-1]&&r[l]>=r[l+1]){L=l;break}}
+  if(L<0)return -1;
+  const a=r[L-1],c=r[L],d=r[L+1],sh=(a-d)/(2*(a-2*c+d)||1);
+  return rate/(L+(isFinite(sh)?sh:0));
+}
+
+function loop(){
+  an.getFloatTimeDomainData(buf);
+  const f=detect(buf,ctx.sampleRate);
+  if(f>0){hist.push(f);if(hist.length>5)hist.shift();const m=[...hist].sort((x,y)=>x-y)[hist.length>>1];show(m);last=performance.now()}
+  else if(performance.now()-last>1200){hist=[];idle()}
+  raf=requestAnimationFrame(loop);
+}
+
+async function start(){
+  $("err").textContent="";
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
+    const src=ctx.createMediaStreamSource(stream);an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);src.connect(an);
+    $("go").textContent="ストップ";$("go").classList.add("stop");idle();loop();
+  }catch(e){$("err").textContent="マイクが使えませんでした。ブラウザの設定でマイクを「許可」にしてください。"}
+}
+function stop(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("go").textContent="スタート（マイクを使う）";$("go").classList.remove("stop");$("msg").textContent="「スタート」を押してね";$("hz").innerHTML="&nbsp;";setNeedle(0)}
+
+function play(f){
+  try{
+    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
+    const o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime;
+    o.type="triangle";o.frequency.value=f;o2.type="sine";o2.frequency.value=f*2;
+    g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.35,now+.02);g.gain.exponentialRampToValueAtTime(.001,now+1.6);
+    o.connect(g);o2.connect(g);g.connect(ctx.destination);o.start();o2.start();o.stop(now+1.7);o2.stop(now+1.7);
+  }catch(e){}
+}
+
+$("go").addEventListener("click",()=>stream?stop():start());
+$("strings").addEventListener("click",e=>{const b=e.target.closest(".str");if(!b)return;sel=+b.dataset.i;okCount=0;
+  if(stream){auto=false;$("auto").setAttribute("aria-pressed","false")}
+  drawStrings();$("note").textContent=strs()[sel].n;play(strs()[sel].f)});
+$("auto").addEventListener("click",()=>{auto=!auto;$("auto").setAttribute("aria-pressed",auto)});
+$("lowg").addEventListener("click",()=>{lowG=!lowG;$("lowg").setAttribute("aria-pressed",lowG);done.delete(0);drawStrings()});
+}
+</script>
+</body>
+</html>
