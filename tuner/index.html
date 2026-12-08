@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ウクレレチューナー</title>
 <meta name="claude:search" content="マイクで音を拾って、ウクレレの4本の弦（G・C・E・A）の音が合っているかを針とメーターで表示するチューナー。高い・低い・ぴったりを日本語で教えてくれ、お手本の音を鳴らすこともできる。">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="チューナー">
+<meta name="theme-color" content="#b86b2e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -194,5 +200,6 @@ $("auto").addEventListener("click",()=>{auto=!auto;$("auto").setAttribute("aria-
 $("lowg").addEventListener("click",()=>{lowG=!lowG;$("lowg").setAttribute("aria-pressed",lowG);done.delete(0);drawStrings()});
 }
 </script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>
